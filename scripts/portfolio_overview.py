@@ -27,9 +27,24 @@ def main():
     creds = get_creds()
     sc = build('searchconsole', 'v1', credentials=creds)
 
-    end_date = datetime.now() - timedelta(days=2)
-    start_date = end_date - timedelta(days=7)
-    prev_start = start_date - timedelta(days=7)
+    # True Mon–Sun windows. Use the most recent *complete* calendar week
+    # (Mon–Sun) that is at least 2 days old, so GSC has finished processing it.
+    # Previous period is the immediately preceding Mon–Sun week (no overlap).
+    now = datetime.now()
+    # weekday(): Mon=0 .. Sun=6. Step back to the Monday of the current week...
+    this_monday = (now - timedelta(days=now.weekday())).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    # ...then to the Monday that starts the last complete week. If the current
+    # week is less than 2 days old (i.e. it's Mon or very early Tue), step back
+    # an extra week so the window is fully processed by GSC.
+    last_monday = this_monday - timedelta(days=7)
+    if (now - this_monday).days < 2:
+        last_monday -= timedelta(days=7)
+    start_date = last_monday
+    end_date = last_monday + timedelta(days=6)          # Sunday of that week
+    prev_start = start_date - timedelta(days=7)          # Monday, week before
+    prev_end = start_date - timedelta(days=1)            # Sunday, week before
 
     # 1. Get all siteOwner sites
     sites_resp = sc.sites().list().execute()
@@ -51,7 +66,7 @@ def main():
             current = rows[0] if rows else {}
 
             # Previous period for trend
-            body_prev = {**body, 'startDate': prev_start.strftime('%Y-%m-%d'), 'endDate': start_date.strftime('%Y-%m-%d')}
+            body_prev = {**body, 'startDate': prev_start.strftime('%Y-%m-%d'), 'endDate': prev_end.strftime('%Y-%m-%d')}
             result_prev = sc.searchanalytics().query(siteUrl=site_url, body=body_prev).execute()
             rows_prev = result_prev.get('rows', [])
             previous = rows_prev[0] if rows_prev else {}
@@ -126,10 +141,28 @@ def main():
                         rows = report.get('rows', [])
                         if rows:
                             vals = rows[0].get('metricValues', [])
-                            users = int(vals[0].get('intValue', '0') or '0') if vals else 0
-                            pv = int(vals[1].get('intValue', '0') or '0') if vals else 0
-                            avg_sess = float(vals[2].get('doubleValue', '0') or '0') if len(vals) > 2 else 0
-                            bounce = float(vals[3].get('doubleValue', '0') or '0') if len(vals) > 3 else 0
+
+                            def _num(i: int, default: float = 0.0) -> float:
+                                # The REST analyticsdata client returns
+                                # {"value": "..."} for every metric. Older/
+                                # protobuf clients use intValue/doubleValue.
+                                if i >= len(vals):
+                                    return default
+                                v = vals[i]
+                                raw = v.get('value')
+                                if raw in (None, ''):
+                                    raw = v.get('intValue')
+                                if raw in (None, ''):
+                                    raw = v.get('doubleValue')
+                                try:
+                                    return float(raw or default)
+                                except (TypeError, ValueError):
+                                    return default
+
+                            users = int(_num(0))
+                            pv = int(_num(1))
+                            avg_sess = _num(2)
+                            bounce = _num(3)
 
                             ga_data.append({
                                 'property': prop.get('displayName', pid),
