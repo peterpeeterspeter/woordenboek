@@ -77,6 +77,8 @@ export default function WordPage({ params }) {
 
   const { dict, found, prevWord, nextWord, synonyms, antonyms, related, letter, unique } = entry;
   const displayWord = entry.word;
+  const showSynonymLink = synonyms.length > 0 || antonyms.length > 0;
+  const showTranslationLink = dict?.tr?.en?.length > 0;
   const hasDef = dict?.s?.length > 0;
   const firstDef = hasDef ? dict.s[0].d[0]?.t : undefined;
   const genderLabel = dict?.g ? GENDER_MAP[dict.g] || dict.g : null;
@@ -467,16 +469,20 @@ export default function WordPage({ params }) {
       <AdUnit slot="betekenis-bottom" format="auto" style={{ minHeight: '250px' }} />
 
       {/* Cross-links to related pages */}
-      <div className="syn-nav-links">
-        <Link href={`/synoniem/${encodeURIComponent(displayWord)}`} className="syn-nav-link">
-          📖 Synoniemen van {displayWord}
-        </Link>
-        {dict?.tr?.en?.length > 0 && (
-          <Link href={`/vertaling/nederlands-engels/${encodeURIComponent(displayWord)}`} className="syn-nav-link">
-            🌍 Vertaal {displayWord}
-          </Link>
-        )}
-      </div>
+      {(showSynonymLink || showTranslationLink) && (
+        <div className="syn-nav-links">
+          {showSynonymLink && (
+            <Link href={`/synoniem/${encodeURIComponent(displayWord)}`} className="syn-nav-link">
+              📖 Synoniemen van {displayWord}
+            </Link>
+          )}
+          {showTranslationLink && (
+            <Link href={`/vertaling/nederlands-engels/${encodeURIComponent(displayWord)}`} className="syn-nav-link">
+              🌍 Vertaal {displayWord}
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* Prev/next navigation */}
       <nav className="word-nav">
