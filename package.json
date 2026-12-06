@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "generate:synonym-cards": "node scripts/generate-synonym-card-definitions.js",
+    "predev": "npm run generate:synonym-cards",
     "dev": "next dev",
+    "prebuild": "npm run generate:synonym-cards",
     "build": "next build",
     "start": "next start"
   },

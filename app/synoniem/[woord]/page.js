@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getWordEntry, getWordList, getDictData, GENDER_MAP, POPULAR_WORDS } from '../../../lib/dictionary';
+import { getWordEntry, GENDER_MAP, POPULAR_WORDS } from '../../../lib/dictionary';
+import { getSynonymCardDefinition } from '../../../lib/synonym-card-definitions';
 
 /* ---------- ISR config ---------- */
 
@@ -146,8 +147,7 @@ export default function SynoniemPage({ params }) {
         <section className="syn-main-section">
           <div className="syn-main-grid">
             {synonyms.map((syn) => {
-              const synEntry = getWordEntry(syn);
-              const synDef = synEntry?.dict?.s?.[0]?.d?.[0]?.t;
+              const synDef = getSynonymCardDefinition(syn);
               return (
                 <Link
                   key={syn}
@@ -155,7 +155,7 @@ export default function SynoniemPage({ params }) {
                   className="syn-main-card"
                 >
                   <span className="syn-main-word">{syn}</span>
-                  {synDef && <span className="syn-main-def">{synDef.length > 80 ? synDef.slice(0, 77) + '…' : synDef}</span>}
+                  {synDef && <span className="syn-main-def">{synDef}</span>}
                 </Link>
               );
             })}

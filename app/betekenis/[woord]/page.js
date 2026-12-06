@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getWordEntry, getWordList, GENDER_MAP, LANG_NAMES, POPULAR_WORDS } from '../../../lib/dictionary';
+import { pickSameLetterWords } from '../../../lib/same-letter-words';
 import { AdUnit } from '../../../components/AdSense';
 
 /* ---------- ISR config ---------- */
@@ -490,17 +491,7 @@ export default function WordPage({ params }) {
       {/* More words from same letter */}
       {(() => {
         const sameLetterWords = getWordList(letter.toLowerCase());
-        const others = sameLetterWords
-          .filter(w => w.toLowerCase() !== displayWord.toLowerCase());
-        // Deterministic pseudo-random pick using word hash
-        const hash = [...displayWord].reduce((a, c) => a + c.charCodeAt(0), 0);
-        const picked = others
-          .sort((a, b) => {
-            const ha = [...a].reduce((s, c) => s + c.charCodeAt(0), 0);
-            const hb = [...b].reduce((s, c) => s + c.charCodeAt(0), 0);
-            return ((ha * hash) % 1000) - ((hb * hash) % 1000);
-          })
-          .slice(0, 10);
+        const picked = pickSameLetterWords(sameLetterWords, displayWord);
         return picked.length > 0 ? (
           <section className="related-section">
             <h2 className="related-title">Meer woorden met {letter}</h2>
